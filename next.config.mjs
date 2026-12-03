@@ -11,19 +11,6 @@ const withBundleAnalyzer =
     ? require("@next/bundle-analyzer")({ enabled: true })
     : (config) => config;
 
-// autoCert is disabled by default to avoid URL errors
-// To enable: uncomment the import and wrapper below, and ensure you have proper environment variables set
-// The error "Invalid URL: An explicit scheme (such as https) must be provided" 
-// usually means autoCert needs environment variables with full URLs (including https://)
-
-import autoCert from "anchor-pki/auto-cert/integrations/next";
-const withAutoCert = autoCert({
-  enabledEnv: "development",
-});
-
-// Identity function (no-op) - replace with withAutoCert above when ready
-// const withAutoCert = (config) => config;
-
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // A stray package-lock.json in ~/Documents/GitHub makes Next infer the wrong workspace root.
@@ -81,8 +68,4 @@ const nextConfig = {
   },
 };
 
-// Apply wrappers as needed - can be used separately or together
-// To use both: export default withAutoCert(withBundleAnalyzer(nextConfig));
-// To use only autoCert: export default withAutoCert(nextConfig);
-// To use only bundleAnalyzer: export default withBundleAnalyzer(nextConfig);
-export default withAutoCert(withBundleAnalyzer(nextConfig));
+export default withBundleAnalyzer(nextConfig);

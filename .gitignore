@@ -47,8 +47,9 @@ functions/**/node_modules/
 # generated Studio runtime
 .sanity/runtime/
 
-# dev cert cache (anchor-pki)
+# dev cert keys: /tmp/ is the old anchor-pki ACME cache, /certificates/ is `npm run dev:https`
 /tmp/
+/certificates/
 
 # internal audit, kept local
 ADSENSE_AUDIT.md
