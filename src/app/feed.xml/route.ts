@@ -4,7 +4,7 @@ import type { SanityDocument } from 'next-sanity';
 import { toHTML, escapeHTML, type PortableTextComponents } from '@portabletext/to-html';
 import { client } from '@sanity/lib/client';
 import { RSS_POSTS_QUERY } from '@sanity/lib/queries';
-import { METADATA, SITE_URL, YOUTUBE_ID_REGEX, YOUTUBE_REGEX } from '@/lib/constants';
+import { METADATA, SITE_URL, SPOTIFY_ID_REGEX, YOUTUBE_ID_REGEX, YOUTUBE_REGEX } from '@/lib/constants';
 import { blockText, cleanPostBody, getPostExcerpt, imageFromSource, resolvePostPath, usableImageUrl } from '@/lib/utils';
 
 export const revalidate = 600;
@@ -18,6 +18,11 @@ function youTubeLink(url: string): string {
   if (!id) return '';
   const href = `https://www.youtube.com/watch?v=${id}`;
   return `<p><a href="${href}">${href}</a></p>`;
+}
+
+function spotifyLink(url: string): string {
+  const match = url.match(SPOTIFY_ID_REGEX);
+  return match ? `<p><a href="https://open.spotify.com/${match[1]}/${match[2]}">Listen on Spotify</a></p>` : '';
 }
 
 const figure = (src: string, alt = '', caption = '') =>
@@ -45,6 +50,7 @@ const bodyComponents: Partial<PortableTextComponents> = {
       return src ? figure(src, value.alt, value.alt) : '';
     },
     youtube: ({ value }) => (value?.url ? youTubeLink(value.url) : ''),
+    spotify: ({ value }) => (value?.url ? spotifyLink(value.url) : ''),
     ad: () => '',
     spacer: () => '',
   },
