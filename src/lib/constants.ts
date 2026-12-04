@@ -85,6 +85,8 @@ export const YOUTUBE_REGEX = /^(https?:\/\/)?(www\.|m\.)?(youtube\.com|youtu\.be
 // ?si= tracking params on YouTube "Share" links used to be swallowed into the captured id.
 // v= may follow other params (watch?time_continue=5&v=…); those links rendered as bare text.
 export const YOUTUBE_ID_REGEX = /(?:https?:\/\/)?(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:[^#\s]*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/;
+// Share links from non-US apps carry an /intl-xx/ segment; [1] is the kind, [2] the id.
+export const SPOTIFY_ID_REGEX = /open\.spotify\.com\/(?:intl-[a-zA-Z-]+\/)?(?:embed\/)?(track|album|playlist|episode|show|artist)\/([A-Za-z0-9]{22})/;
 
 // --- Homepage Counts ---
 export const HOMEPAGE_COUNTS = {
