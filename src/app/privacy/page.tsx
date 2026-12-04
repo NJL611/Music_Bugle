@@ -143,6 +143,7 @@ export default function PrivacyPage() {
                   <li><strong>Stripe:</strong> To process support payments. Stripe collects your card details under <a href="https://stripe.com/privacy" target="_blank" rel="noopener noreferrer" className="text-theme-red hover:underline">its own Privacy Policy</a>, and we never store your full card number</li>
                 )}
                 <li><strong>YouTube:</strong> To play videos embedded in articles. Embeds use YouTube&apos;s privacy-enhanced mode (youtube-nocookie.com), so YouTube sets cookies only once you play a video</li>
+                <li><strong>Spotify:</strong> To play music embedded in articles. The player loads only when you choose to load it, and Spotify then sets its own cookies</li>
                 <li><strong>Disqus:</strong> To host and display article comments</li>
                 <li><strong>Sanity:</strong> To store and manage our articles and images. Pages are served by Vercel, so your browser does not connect to Sanity directly</li>
                 <li><strong>Resend:</strong> To deliver messages sent through our contact form</li>

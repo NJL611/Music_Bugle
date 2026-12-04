@@ -1,5 +1,5 @@
-// Portable Text schema for post bodies (blocks, image, youtube, spacer).
-// Also owns BlockContentInput, the custom editor wrapper that pins a YouTube insert button.
+// Portable Text schema for post bodies (blocks, image, youtube, spotify, spacer).
+// Also owns BlockContentInput, the custom editor wrapper that pins the YouTube/Spotify/Spacer insert buttons.
 import {useEffect, useRef} from 'react'
 import {
   defineType,
@@ -13,9 +13,11 @@ import {
 // @sanity/icons v5: named icons moved to per-icon subpaths; the barrel only exports the lazy map
 import {ImageIcon} from '@sanity/icons/Image'
 import {PlayIcon} from '@sanity/icons/Play'
+import {MicrophoneIcon} from '@sanity/icons/Microphone'
 import {ExpandIcon} from '@sanity/icons/Expand'
 import {DocumentIcon} from '@sanity/icons/Document'
 import {Button, Stack, Text} from '@sanity/ui'
+import {SPOTIFY_ID_REGEX} from '../../src/lib/constants'
 
 // The condensed editor collapses insert buttons into the "..." overflow, so editors had to go
 // fullscreen to find YouTube. This pins buttons under the editor that insert after the block the
@@ -54,6 +56,12 @@ function BlockContentInput(inputProps: InputProps) {
         text="YouTube video"
         mode="ghost"
         onClick={() => append({_type: 'youtube'}, true)}
+      />
+      <Button
+        icon={MicrophoneIcon}
+        text="Spotify player"
+        mode="ghost"
+        onClick={() => append({_type: 'spotify'}, true)}
       />
       {/* No dialog: size has a sane default, and initialValue is skipped on append */}
       <Button
@@ -177,6 +185,31 @@ export default defineType({
       preview: {
         select: {url: 'url'},
         prepare: ({url}: {url?: string}) => ({title: 'YouTube video', subtitle: url}),
+      },
+    }),
+    defineArrayMember({
+      type: 'object',
+      name: 'spotify',
+      title: 'Spotify player',
+      icon: MicrophoneIcon,
+      fields: [
+        {
+          name: 'url',
+          type: 'url',
+          title: 'Spotify URL',
+          description: 'Paste a track, album, playlist or podcast link (Share → Copy link).',
+          // Pre-save and smart links (distrokid, ffm.to…) can't be embedded, so catch them here.
+          validation: (Rule) =>
+            Rule.required().custom((url?: string) =>
+              !url || SPOTIFY_ID_REGEX.test(url)
+                ? true
+                : 'Must be an open.spotify.com track, album, playlist, episode, show or artist link',
+            ),
+        },
+      ],
+      preview: {
+        select: {url: 'url'},
+        prepare: ({url}: {url?: string}) => ({title: 'Spotify player', subtitle: url}),
       },
     }),
     defineArrayMember({

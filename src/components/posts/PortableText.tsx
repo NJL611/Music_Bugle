@@ -1,4 +1,4 @@
-// Portable Text renderers for article bodies: blocks, images, spacers, YouTube, in-body ad slots.
+// Portable Text renderers for article bodies: blocks, images, spacers, YouTube, Spotify, in-body ad slots.
 // YouTube embeds use youtube-nocookie.com so a bare page view sets no Google cookies before consent.
 
 import Image from "next/image";
@@ -7,6 +7,7 @@ import { PortableTextComponents } from "@portabletext/react";
 import { AdUnit } from "@/components/ui/AdUnit";
 import { resolvePostPath, sanityImageBuilder } from "@/lib/utils";
 import { YOUTUBE_REGEX, YOUTUBE_ID_REGEX } from "@/lib/constants";
+import { SpotifyEmbed } from "./SpotifyEmbed";
 
 export function getYouTubeId(url: string): string | null {
     return url.match(YOUTUBE_ID_REGEX)?.[1] ?? null;
@@ -145,6 +146,7 @@ export const portableText: PortableTextComponents = {
             const videoId = value?.url ? getYouTubeId(value.url) : null;
             return videoId ? <YouTubeEmbed videoId={videoId} /> : null;
         },
+        spotify: ({ value }) => (value?.url ? <SpotifyEmbed url={value.url} /> : null),
         // Margin keeps body links (e.g. "Watch the video on YouTube") away from the ad: accidental clicks.
         ad: () => <AdUnit className="my-10" />,
         spacer: ({ value }) => {
