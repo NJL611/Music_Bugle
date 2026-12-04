@@ -1,5 +1,6 @@
 'use client';
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useNeedsCookieConsent } from "@/lib/hooks";
 import Link from "@/components/ui/Link";
 import Image from "next/image";
 import type { SanityDocument } from "next-sanity";
@@ -7,7 +8,7 @@ import { DiscussionEmbed } from 'disqus-react';
 import { getPostImage, getPostImageOrFallback, formatDate, resolvePostPath } from "@/lib/utils";
 
 // Article-page sections: category feature grid, "More like this", and Disqus comments.
-// Client module because Disqus needs the browser; comments stay click-to-load for consent reasons.
+// Client module because Disqus needs the browser; comments auto-load except where cookie consent is needed.
 
 export function CategoryFeatureGrid({ posts }: { posts: SanityDocument[] }) {
     if (!posts || posts.length === 0) return null;
@@ -127,12 +128,25 @@ export function MoreLikeThis({ posts, currentPostId, limit = 4 }: MoreLikeThisPr
 }
 
 // --- Disqus Section ---
-// Click-to-load: Disqus's ad partners set ~56 third-party cookies on page load, before any consent choice.
+// Disqus's ad partners set ~56 third-party cookies on load, so readers who need consent get a button instead.
+// Everyone else loads it on approach: the embed is heavy and most readers never scroll this far.
 export function Disqus({ post }: { post: any }) {
+    const needsConsent = useNeedsCookieConsent();
     const [open, setOpen] = useState(false);
+    const sentinel = useRef<HTMLDivElement>(null);
     const pageUrl = typeof window !== 'undefined' ? window.location.href : '';
 
+    useEffect(() => {
+        if (needsConsent !== false || open || !sentinel.current) return;
+        const observer = new IntersectionObserver(([entry]) => {
+            if (entry.isIntersecting) setOpen(true);
+        }, { rootMargin: '600px 0px' });
+        observer.observe(sentinel.current);
+        return () => observer.disconnect();
+    }, [needsConsent, open]);
+
     if (!open) {
+        if (!needsConsent) return <div ref={sentinel} />;
         return (
             <div className="text-center py-6 border-t border-gray-200">
                 <button

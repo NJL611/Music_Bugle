@@ -143,8 +143,8 @@ export default function PrivacyPage() {
                   <li><strong>Stripe:</strong> To process support payments. Stripe collects your card details under <a href="https://stripe.com/privacy" target="_blank" rel="noopener noreferrer" className="text-theme-red hover:underline">its own Privacy Policy</a>, and we never store your full card number</li>
                 )}
                 <li><strong>YouTube:</strong> To play videos embedded in articles. Embeds use YouTube&apos;s privacy-enhanced mode (youtube-nocookie.com), so YouTube sets cookies only once you play a video</li>
-                <li><strong>Spotify:</strong> To play music embedded in articles. The player loads only when you choose to load it, and Spotify then sets its own cookies</li>
-                <li><strong>Disqus:</strong> To host and display article comments</li>
+                <li><strong>Spotify:</strong> To play music embedded in articles. Spotify sets its own cookies when the player loads; for visitors in Europe, it loads only when you choose to load it</li>
+                <li><strong>Disqus:</strong> To host and display article comments. Disqus and its advertising partners set their own cookies when comments load; for visitors in Europe, comments load only when you choose to show them</li>
                 <li><strong>Sanity:</strong> To store and manage our articles and images. Pages are served by Vercel, so your browser does not connect to Sanity directly</li>
                 <li><strong>Resend:</strong> To deliver messages sent through our contact form</li>
                 <li><strong>Cloudflare:</strong> To route email sent to our info@themusicbugle.com address</li>
