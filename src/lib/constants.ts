@@ -33,19 +33,19 @@ export const NAV_ITEMS = SHOWCASE_MODE
           { label: 'Tours', link: '/category/tours' },
       ];
 
-export const TRENDING_ITEMS = SHOWCASE_MODE
-    ? [
-          { label: 'Trending', link: '/trending' },
-          { label: 'Popular', link: '/popular' },
-          { label: 'Album Reviews', link: '/category/album-reviews' },
-      ]
-    : [
-          { label: 'Trending', link: '/trending' },
-          { label: 'Latest', link: '/category/news' },
-          { label: 'Notable Releases', link: '/category/notable-releases' },
-          { label: 'Album Reviews', link: '/category/album-reviews' },
-          { label: 'New Songs', link: '/category/new-songs' },
-      ];
+// The header's genre bar is on every page, so it reads this list instead of spending a Sanity request per page render.
+// Keep slugs, titles and order in step with the genre documents (sanity/scripts/seedGenres.js).
+export const GENRE_NAV_ITEMS = [
+    { slug: 'indie-alt-rock', label: 'Indie & Alt Rock' },
+    { slug: 'punk-emo', label: 'Punk & Emo' },
+    { slug: 'rock', label: 'Rock' },
+    { slug: 'singer-songwriter', label: 'Singer-Songwriter' },
+    { slug: 'pop', label: 'Pop' },
+    { slug: 'rnb-soul-hiphop', label: 'R&B, Soul & Hip-Hop' },
+    { slug: 'folk', label: 'Folk' },
+    { slug: 'metal', label: 'Metal' },
+    { slug: 'electronic', label: 'Electronic' },
+];
 
 /** Static date shown on legal pages — update when policy text changes. */
 export const LEGAL_LAST_UPDATED = 'November 9, 2026';

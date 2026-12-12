@@ -10,7 +10,6 @@ import { AdUnit, SidebarAdWidget } from "@/components/ui/AdUnit";
 import {
   ArtistIndex,
   GENRE_CONTAINER,
-  GenreBar,
   GenreHeader,
   NeighborGenres,
   StartHere,
@@ -71,9 +70,8 @@ export default async function GenrePage({ params }: PageProps) {
   // Empty genres and out-of-range pages 404 so they aren't indexed as thin pages.
   if (!genre || !posts?.length) notFound();
 
-  // Empty genres would 404, so they stay out of the bar and the neighbor links.
-  const liveGenres = allGenres.filter((g) => g.postCount > 0);
-  const live = new Set(liveGenres.map((g) => g.slug));
+  // Empty genres would 404, so they stay out of the neighbor links.
+  const live = new Set(allGenres.filter((g) => g.postCount > 0).map((g) => g.slug));
   const neighbors = (genre.neighbors ?? []).filter((n) => live.has(n.slug));
   const picks = genre.picks ?? [];
 
@@ -84,8 +82,7 @@ export default async function GenrePage({ params }: PageProps) {
 
   return (
     <main className="bg-white min-h-screen">
-      <Nav />
-      <GenreBar genres={liveGenres} current={slug} />
+      <Nav genre={slug} />
       <GenreHeader
         heading={headingFor(genre.title, page)}
         crumb={{ label: genre.title, href: isFirst ? undefined : basePath }}

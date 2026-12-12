@@ -5,38 +5,10 @@ import type { GenreSummary } from "@/lib/fetchers";
 import { HERO_IMAGE_SIZES } from "@/lib/constants";
 import { artistFromTitle, getPostImageOrFallback, resolvePostPath } from "@/lib/utils";
 
-// Genre hub sections for /genre and /genre/<slug>: black genre bar and header, "Start here", neighbors, A–Z artists.
+// Genre hub sections for /genre and /genre/<slug>: black header, "Start here", neighbors, A–Z artists (the genre bar lives in Nav).
 // Server components, so every link is in the static HTML; text sizes sit on text elements because styles.css gives every element 15px.
 
 export const GENRE_CONTAINER = "w-full mx-auto px-8 2xl:px-64";
-
-// On the black bands the accent is #E58A8B, not theme-red, which fails contrast there.
-export function GenreBar({ genres, current }: { genres: GenreSummary[]; current?: string }) {
-    return (
-        <nav aria-label="Genres" className="bg-theme-dark border-b border-[#3A3737]">
-            <ul className={`${GENRE_CONTAINER} flex gap-7 overflow-x-auto whitespace-nowrap`}>
-                {genres.map((genre) => {
-                    const active = genre.slug === current;
-                    return (
-                        <li key={genre._id} className="flex-none">
-                            <Link
-                                href={`/genre/${genre.slug}`}
-                                aria-current={active ? "page" : undefined}
-                                className={`inline-flex min-h-11 items-center border-y-2 text-sm transition-colors ${
-                                    active
-                                        ? "border-t-transparent border-b-[#E58A8B] font-graphiknormal text-white"
-                                        : "border-transparent text-[#B5B0B0] hover:text-white"
-                                }`}
-                            >
-                                {genre.title}
-                            </Link>
-                        </li>
-                    );
-                })}
-            </ul>
-        </nav>
-    );
-}
 
 interface GenreHeaderProps {
     heading: string;
@@ -70,7 +42,7 @@ export function GenreHeader({ heading, crumb, intro, featured }: GenreHeaderProp
                         </ol>
                     </nav>
                     <h1 className={`font-abril leading-[1.05] ${slim ? "text-4xl md:text-5xl" : "mb-5 text-5xl md:text-6xl"}`}>{heading}</h1>
-                    {intro && <p className="max-w-[520px] text-lg leading-relaxed text-[#E4E0E0]">{intro}</p>}
+                    {intro && <p className="max-w-[520px] font-graphiklight text-lg leading-relaxed text-[#E4E0E0]">{intro}</p>}
                 </div>
                 {featured && <FeaturedCard post={featured} />}
             </div>

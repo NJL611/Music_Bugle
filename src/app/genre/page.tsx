@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Nav from "@/components/layout/Nav";
 import Footer from "@/components/layout/Footer";
 import Link from "@/components/ui/Link";
-import { GENRE_CONTAINER, GenreBar, GenreHeader } from "@/components/genre/GenreSections";
+import { GENRE_CONTAINER, GenreHeader } from "@/components/genre/GenreSections";
 import { fetchAllGenres } from "@/lib/fetchers";
 import { METADATA, SITE_URL } from "@/lib/constants";
 
@@ -26,7 +26,6 @@ export default async function GenresPage() {
   return (
     <main className="bg-white min-h-screen">
       <Nav />
-      <GenreBar genres={genres} />
       <GenreHeader
         heading="Genres"
         intro="Every artist we've talked to and every record we've reviewed, sorted by sound. Pick a genre to start."
