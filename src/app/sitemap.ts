@@ -1,11 +1,11 @@
 import { MetadataRoute } from 'next';
 import type { SanityDocument } from 'next-sanity';
 import { client } from '@sanity/lib/client';
-import { SITEMAP_POSTS_QUERY, ALL_CATEGORIES_QUERY, SITEMAP_AUTHORS_QUERY } from '@sanity/lib/queries';
+import { SITEMAP_POSTS_QUERY, ALL_CATEGORIES_QUERY, ALL_GENRES_QUERY, SITEMAP_AUTHORS_QUERY } from '@sanity/lib/queries';
 import { SITE_URL, SUPPORT_PAYMENTS_ENABLED } from '@/lib/constants';
 import { listingRobots } from '@/lib/utils';
 
-// sitemap.xml: static pages, indexable category/author archives, and every published article.
+// sitemap.xml: static pages, indexable category/genre/author archives, and every published article.
 // Archives go through listingRobots so the sitemap never lists a page that is itself noindex.
 
 type ListingRow = { slug: string; postCount: number; latestAt?: string };
@@ -25,9 +25,10 @@ function toLastModified(value: string | undefined): string {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [articles, categories, authors] = await Promise.all([
+  const [articles, categories, genres, authors] = await Promise.all([
     client.fetch<SanityDocument[]>(SITEMAP_POSTS_QUERY),
     client.fetch<ListingRow[]>(ALL_CATEGORIES_QUERY),
+    client.fetch<ListingRow[]>(ALL_GENRES_QUERY),
     client.fetch<ListingRow[]>(SITEMAP_AUTHORS_QUERY),
   ]);
   // Only list archives the page itself would let Google index.
@@ -49,6 +50,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/consent-preferences',
     '/trending',
     '/popular',
+    '/genre',
   ].map((route) => ({
     url: `${SITE_URL}${route}`,
     changeFrequency: 'monthly' as ChangeFrequency,
@@ -56,6 +58,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const listingRoutes = [
     ...categories.filter(indexable).map(({ slug }) => `/category/${slug}`),
+    ...genres.filter(indexable).map(({ slug }) => `/genre/${slug}`),
     ...authors.filter(indexable).map(({ slug }) => `/author/${slug}`),
   ].map((path) => ({
     url: `${SITE_URL}${path}`,

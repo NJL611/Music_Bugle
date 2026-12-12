@@ -1,5 +1,8 @@
 import { defineField, defineType } from 'sanity'
 
+// Post document: every article, Q&A and review on the site.
+// Empty subtitle, tags, categories or genres get filled on publish by the enrich-post function (functions/enrich-post).
+
 export default defineType({
   name: 'post',
   title: 'Post',

@@ -293,3 +293,25 @@ export function listingPagePath(basePath: string, page: number) {
     return page > 1 ? `${basePath}/page/${page}` : basePath;
 }
 
+// Q&A subjects with " Of " that are one band name, not "Person Of Band".
+const BAND_NAMES_WITH_OF = new Set(["signs of progress"]);
+
+/** Artist name for the genre A–Z list, from "Music Bugle Exclusive - Q & A - X" or "Album Review - X - …"; null otherwise. */
+export function artistFromTitle(title: string): string | null {
+    const review = title.match(/^Album Review\s*-\s*(.+?)(?:\s+-\s|\s*$)/i);
+    if (review) return review[1].trim() || null;
+
+    const qa = title.match(/^Music Bugle Exclusive\s*-\s*Q\s*&\s*A\s*-\s*(.+)$/i);
+    if (!qa) return null;
+    let subject = qa[1].trim().replace(/\s*\([^)]*\)$/, "");
+    // A few early Q&As put a whole headline here ("… Discusses TikTok's Influence On …").
+    if (/["“”]|\b(Talks?|Discuss(es)?)\b/.test(subject)) return null;
+
+    // "Jake Smith Of The White Buffalo" → the band, which is the name readers scan for.
+    const of = subject.indexOf(" Of ");
+    if (of > 0 && !/^(A|The) /.test(subject) && !BAND_NAMES_WITH_OF.has(subject.toLowerCase())) {
+        subject = subject.slice(of + 4);
+    }
+    return subject.trim() || null;
+}
+

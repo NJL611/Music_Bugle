@@ -19,6 +19,7 @@ export const NAV_ITEMS = SHOWCASE_MODE
           { label: 'Q&A', link: '/category/q-and-a' },
           { label: 'News', link: '/category/news' },
           { label: 'Album Reviews', link: '/category/album-reviews' },
+          { label: 'Genres', link: '/genre' },
           { label: 'Trending', link: '/trending' },
           { label: 'Popular', link: '/popular' },
           { label: 'About', link: '/about' },
