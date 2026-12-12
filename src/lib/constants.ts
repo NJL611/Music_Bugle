@@ -104,7 +104,7 @@ export const HOMEPAGE_COUNTS = {
 };
 
 /** Posts per category/tag/author archive page. */
-export const LISTING_PAGE_SIZE = 30;
+export const LISTING_PAGE_SIZE = 20;
 
 /** Category slugs for homepage sections that require category-filtered posts. */
 export const HOMEPAGE_CATEGORIES = {
