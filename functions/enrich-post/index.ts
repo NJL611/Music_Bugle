@@ -14,9 +14,21 @@ import {
   GEMINI_FETCH_BUDGET_MS,
   MAX_EXISTING_TAGS,
 } from './constants'
+import {
+  GENRE_RULES,
+  buildGenrePromptSection,
+  fetchGenreOptions,
+  genreRefs,
+  genresResponseSchema,
+  pickGenres,
+  type GenreOption,
+} from './genres'
 import { buildFewShotSection } from './prompt-examples'
 import { fetchTopTagsByUsage } from './tags'
 import { validateSuggestions, type Suggestions } from './validation'
+
+// Sanity Function: on publish, fills a post's missing subtitle, tags, category and genres from one Gemini call.
+// Posts that only lack genres get a genre-only call, so a published subtitle or tag set is never regenerated.
 
 const geminiModel = process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL
 
@@ -30,7 +42,7 @@ interface CategoryOption {
 const SYSTEM_INSTRUCTION = `You are a music journalism tagging assistant for a music blog.
 
 OUTPUT FORMAT (strict):
-- Return a single valid JSON object with keys "subtitle" (string), "tags" (string array), and "category" (string).
+- Return a single valid JSON object with keys "subtitle" (string), "tags" (string array), "category" (string), and "genres" (string array) when GENRE_OPTIONS is given.
 - No markdown, no prose, no commentary, no "#" symbols, no surrounding quotes inside strings.
 
 TAG RULES (strict):
@@ -61,7 +73,9 @@ SUBTITLE RULES (strict):
 - Must NOT begin with: "Navigating", "Exploring", "Unveiling", "Delving", "A Look At", "Diving Into".
 - No word may appear twice within the subtitle.
 
-${buildCategoryPromptSection()}`
+${buildCategoryPromptSection()}
+
+${GENRE_RULES}`
 
 async function fetchGeminiWithRetryBudget(url: string, init: RequestInit): Promise<Response> {
   const deadline = Date.now() + GEMINI_FETCH_BUDGET_MS
@@ -143,6 +157,7 @@ function buildUserPrompt(params: {
   existingTags: string[]
   totalTagCount: number
   categoryOptions: CategoryOption[]
+  genreOptions: GenreOption[]
   includeExamples: boolean
   correction?: string
 }): string {
@@ -157,6 +172,7 @@ function buildUserPrompt(params: {
     params.includeExamples ? buildFewShotSection() : null,
     `EXISTING_TAGS:${tagsNote}\n${JSON.stringify(params.existingTags)}`,
     `CATEGORY_OPTIONS:\n${JSON.stringify(sortedCategories.map(({ slug, title, description }) => ({ slug, title, description })))}`,
+    params.genreOptions.length > 0 ? buildGenrePromptSection(params.genreOptions) : null,
     params.publishedAt
       ? `PUBLISHED_AT: ${params.publishedAt}\nCompare release dates in the body to this date to decide upcoming vs already released.`
       : null,
@@ -168,8 +184,13 @@ function buildUserPrompt(params: {
   return sections.join('\n\n')
 }
 
-async function callGemini(userPrompt: string, categoryOptions: CategoryOption[]): Promise<unknown> {
+async function callGemini(
+  userPrompt: string,
+  categoryOptions: CategoryOption[],
+  genreOptions: GenreOption[],
+): Promise<unknown> {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:generateContent?key=${process.env.GEMINI_API_KEY}`
+  const withGenres = genreOptions.length > 0
 
   const res = await fetchGeminiWithRetryBudget(url, {
     method: 'POST',
@@ -181,7 +202,7 @@ async function callGemini(userPrompt: string, categoryOptions: CategoryOption[])
         response_mime_type: 'application/json',
         response_schema: {
           type: 'object',
-          required: ['subtitle', 'tags', 'category'],
+          required: ['subtitle', 'tags', 'category', ...(withGenres ? ['genres'] : [])],
           properties: {
             subtitle: { type: 'string' },
             tags: { type: 'array', items: { type: 'string' } },
@@ -189,6 +210,7 @@ async function callGemini(userPrompt: string, categoryOptions: CategoryOption[])
               type: 'string',
               ...(categoryOptions.length > 0 ? { enum: categoryOptions.map((option) => option.slug) } : {}),
             },
+            ...(withGenres ? { genres: genresResponseSchema(genreOptions) } : {}),
           },
         },
       },
@@ -211,6 +233,53 @@ async function callGemini(userPrompt: string, categoryOptions: CategoryOption[])
   }
 }
 
+// Posts enriched before genres existed: a small call that asks for genres alone.
+async function suggestGenresOnly(
+  title: string,
+  body: unknown,
+  tags: string[],
+  genreOptions: GenreOption[],
+): Promise<GenreOption[]> {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:generateContent?key=${process.env.GEMINI_API_KEY}`
+  const userPrompt = [
+    buildGenrePromptSection(genreOptions),
+    `TITLE:\n${title}`,
+    `TAGS:\n${JSON.stringify(tags)}`,
+    `BODY (truncated):\n${portableTextToPlainText(body).slice(0, BODY_TRUNCATE_CHARS)}`,
+  ].join('\n\n')
+
+  const res = await fetchGeminiWithRetryBudget(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      systemInstruction: {
+        parts: [{ text: `You file music-blog posts under genres. Return a JSON object with one key, "genres".\n\n${GENRE_RULES}` }],
+      },
+      contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+      generationConfig: {
+        response_mime_type: 'application/json',
+        response_schema: {
+          type: 'object',
+          required: ['genres'],
+          properties: { genres: genresResponseSchema(genreOptions) },
+        },
+      },
+    }),
+  })
+
+  if (!res.ok) {
+    throw new Error(`Gemini API error (${res.status}): ${await res.text()}`)
+  }
+  const completion = await res.json()
+  const jsonText = completion.candidates?.[0]?.content?.parts?.[0]?.text ?? '{}'
+  try {
+    return pickGenres(JSON.parse(jsonText).genres, genreOptions)
+  } catch (err) {
+    console.error('Failed to parse Gemini genre response.', { jsonText, err })
+    throw new Error('Failed to parse Gemini genre response.')
+  }
+}
+
 async function getSuggestionsWithRetry(
   title: string,
   body: unknown,
@@ -218,7 +287,8 @@ async function getSuggestionsWithRetry(
   existingTags: string[],
   totalTagCount: number,
   categoryOptions: CategoryOption[],
-): Promise<Suggestions> {
+  genreOptions: GenreOption[],
+): Promise<Suggestions & { genres: GenreOption[] }> {
   const baseParams = {
     title,
     body,
@@ -226,16 +296,18 @@ async function getSuggestionsWithRetry(
     existingTags,
     totalTagCount,
     categoryOptions,
+    genreOptions,
   }
 
+  // Genres ride along unvalidated: a bad pick is dropped by pickGenres, never a reason to retry the whole call.
   const firstPrompt = buildUserPrompt({ ...baseParams, includeExamples: true })
-  const firstParsed = await callGemini(firstPrompt, categoryOptions)
+  const firstParsed = await callGemini(firstPrompt, categoryOptions, genreOptions)
   const firstResult = validateSuggestions(
     firstParsed as { subtitle: unknown; tags: unknown; category: unknown },
   )
 
   if (firstResult.valid && firstResult.suggestions) {
-    return firstResult.suggestions
+    return { ...firstResult.suggestions, genres: pickGenres((firstParsed as { genres?: unknown }).genres, genreOptions) }
   }
 
   console.warn('Validation failed on first attempt:', firstResult.errors.join('; '))
@@ -245,14 +317,14 @@ async function getSuggestionsWithRetry(
     includeExamples: false,
     correction: CORRECTION_PROMPT,
   })
-  const retryParsed = await callGemini(retryPrompt, categoryOptions)
+  const retryParsed = await callGemini(retryPrompt, categoryOptions, genreOptions)
   const retryResult = validateSuggestions(
     retryParsed as { subtitle: unknown; tags: unknown; category: unknown },
   )
 
   if (retryResult.valid && retryResult.suggestions) {
     console.warn('Validation passed on retry.')
-    return retryResult.suggestions
+    return { ...retryResult.suggestions, genres: pickGenres((retryParsed as { genres?: unknown }).genres, genreOptions) }
   }
 
   console.error('Validation failed on retry:', retryResult.errors.join('; '))
@@ -298,39 +370,53 @@ async function ensureTags(client: SanityClient, labels: string[]) {
 }
 
 export const handler = documentEventHandler(async ({ context, event }) => {
-  const { _id, title, body, subtitle: existingSubtitle, publishedAt, tagCount, categoryCount } = event.data
+  const { _id, title, body, subtitle: existingSubtitle, publishedAt, tagCount, categoryCount, hasGenres } = event.data
   if (!title) {
     console.log(`Document ${_id} has no title, skipping enrichment.`)
     return
   }
 
-  if (
-    existingSubtitle &&
-    typeof tagCount === 'number' &&
-    tagCount > 0 &&
-    typeof categoryCount === 'number' &&
-    categoryCount > 0
-  ) {
-    console.log(`Document ${_id} already enriched (subtitle + ${tagCount} tags + ${categoryCount} category), skipping.`)
+  const hasTags = typeof tagCount === 'number' && tagCount > 0
+  const coreEnriched = Boolean(existingSubtitle) && hasTags && typeof categoryCount === 'number' && categoryCount > 0
+  // Only an explicit true counts as done, so a projection without hasGenres can't skip genres by accident.
+  const needsGenres = hasGenres !== true
+
+  if (coreEnriched && !needsGenres) {
+    console.log(`Document ${_id} already enriched (subtitle + ${tagCount} tags + ${categoryCount} category + genres), skipping.`)
     return
   }
 
   const client = createClient({ ...context.clientOptions, apiVersion: '2024-05-01', useCdn: false })
 
-  const [topTags, categoryOptions] = await Promise.all([
+  if (coreEnriched) {
+    const genreOptions = await fetchGenreOptions(client)
+    if (genreOptions.length === 0) {
+      console.log(`Document ${_id} needs genres, but no genre documents exist yet. Skipping.`)
+      return
+    }
+    const tagTitles = await client.fetch<(string | null)[] | null>('*[_id == $id][0].tags[]->title', { id: _id })
+    const genres = await suggestGenresOnly(title, body, (tagTitles ?? []).filter((t): t is string => Boolean(t)), genreOptions)
+    await client.patch(_id).setIfMissing({ genres: genreRefs(genres) }).commit()
+    console.log(`Document ${_id} was already enriched; added genres: ${genres.map((g) => g.slug).join(', ') || '(none fit)'}.`)
+    return
+  }
+
+  const [topTags, categoryOptions, genreOptions] = await Promise.all([
     fetchTopTagsByUsage(client, MAX_EXISTING_TAGS),
     fetchAllowedCategories(client),
+    needsGenres ? fetchGenreOptions(client) : Promise.resolve([]),
   ])
 
   const publishedAtStr = typeof publishedAt === 'string' ? publishedAt : undefined
 
-  const { subtitle, tags, category } = await getSuggestionsWithRetry(
+  const { subtitle, tags, category, genres } = await getSuggestionsWithRetry(
     title,
     body,
     publishedAtStr,
     topTags.tags,
     topTags.totalTagCount,
     categoryOptions,
+    genreOptions,
   )
 
   let categoryDoc = categoryOptions.find((option) => option.slug === category)
@@ -351,17 +437,21 @@ export const handler = documentEventHandler(async ({ context, event }) => {
     throw new Error(`No valid categories found in Sanity database for document ${_id}.`)
   }
 
-  const tagRefs = await ensureTags(client, tags)
+  // setIfMissing would drop new tags on a post that has some, so don't create orphan tag docs for it.
+  const tagRefs = hasTags ? [] : await ensureTags(client, tags)
   const categoryRef = { _key: categoryDoc._id, _type: 'reference', _ref: categoryDoc._id }
 
-  await client
+  let patch = client
     .patch(_id)
     .setIfMissing({ subtitle })
     .setIfMissing({ tags: tagRefs.length > 0 ? tagRefs : undefined })
     .setIfMissing({ categories: [categoryRef] })
-    .commit({ autoGenerateArrayKeys: true })
+  if (genreOptions.length > 0) {
+    patch = patch.setIfMissing({ genres: genreRefs(genres) })
+  }
+  await patch.commit({ autoGenerateArrayKeys: true })
 
   console.log(
-    `Successfully enriched document ${_id} with a subtitle, ${tagRefs.length} tags, and category ${categoryDoc.slug}.`,
+    `Successfully enriched document ${_id} with a subtitle, ${tagRefs.length} tags, category ${categoryDoc.slug} and genres ${genres.map((g) => g.slug).join(', ') || '(none)'}.`,
   )
 })

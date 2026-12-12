@@ -12,14 +12,6 @@
 }
 
 @font-face {
-  font-family: 'Graphik Normal';
-  src: url('/fonts/Graphik-400-Regular.woff') format('woff');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
   font-family: 'Abril Fatface';
   src: url('/fonts/AbrilFatface-Regular.woff') format('woff');
   font-weight: 400;
@@ -37,7 +29,6 @@
 
 :root {
   --font-graphiklight: 'Graphik Light';
-  --font-graphiknormal: 'Graphik Normal';
   --font-abril: 'Abril Fatface';
   --font-prata: 'Prata';
 }
@@ -113,9 +104,11 @@
   font-weight: 300;
 }
 
+/* Graphik Regular read as bold beside the Light copy, so this class sets Light too.
+   The name stays because the body and ~60 call sites use it. */
 .font-graphiknormal {
-  font-family: var(--font-graphiknormal), sans-serif;
-  font-weight: 400;
+  font-family: var(--font-graphiklight), sans-serif;
+  font-weight: 300;
 }
 
 .font-prata {

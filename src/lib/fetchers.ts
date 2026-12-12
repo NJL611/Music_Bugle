@@ -4,8 +4,12 @@ import {
     ARTICLE_SUGGESTIONS_QUERY,
     AUTHOR_QUERY,
     CATEGORY_QUERY,
+    ALL_GENRES_QUERY,
+    GENRE_QUERY,
+    GENRE_TITLES_QUERY,
     POSTS_BY_AUTHOR_QUERY,
     POSTS_BY_CATEGORY_QUERY,
+    POSTS_BY_GENRE_QUERY,
     POSTS_BY_TAG_QUERY,
     POSTS_PREVIEW_QUERY,
     POPULAR_PAGE_QUERY,
@@ -18,7 +22,7 @@ import { HOMEPAGE_COUNTS, LISTING_PAGE_SIZE } from "@/lib/constants";
 import { mergeTrendingPosts, resolveTrendingPageMeta, type TrendingPageConfig } from "@/lib/trending";
 import { resolvePopularPageMeta, type PopularPageConfig } from "@/lib/popular";
 
-// Sanity fetches for listing pages: archives (paged by LISTING_PAGE_SIZE), trending and popular.
+// Sanity fetches for listing pages: archives and genre hubs (paged by LISTING_PAGE_SIZE), trending and popular.
 // Archive posts come one page at a time; the counts that size the pagination live on the *_QUERY data docs.
 
 export function fetchPopularPostsFromQuery() {
@@ -83,6 +87,37 @@ export function fetchTagData(slug: string) {
 
 export function fetchTagPosts(slug: string, page = 1) {
     return client.fetch<SanityDocument[]>(POSTS_BY_TAG_QUERY, { slug, ...pageRange(page) });
+}
+
+export interface GenreSummary {
+    _id: string;
+    title: string;
+    slug: string;
+    intro?: string;
+    postCount: number;
+    latestAt?: string;
+}
+
+export interface GenreData extends GenreSummary {
+    featured: SanityDocument | null;
+    picks: SanityDocument[] | null;
+    neighbors: { title: string; slug: string }[] | null;
+}
+
+export function fetchGenreData(slug: string) {
+    return client.fetch<GenreData | null>(GENRE_QUERY, { slug });
+}
+
+export function fetchGenrePosts(slug: string, page = 1) {
+    return client.fetch<SanityDocument[]>(POSTS_BY_GENRE_QUERY, { slug, ...pageRange(page) });
+}
+
+export function fetchGenreTitles(slug: string) {
+    return client.fetch<{ title: string; slug: string }[]>(GENRE_TITLES_QUERY, { slug });
+}
+
+export function fetchAllGenres() {
+    return client.fetch<GenreSummary[]>(ALL_GENRES_QUERY);
 }
 
 export async function fetchTrendingPage() {
