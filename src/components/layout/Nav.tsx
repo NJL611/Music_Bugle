@@ -5,12 +5,13 @@ import { useRouter } from 'next/navigation';
 import { LogoIcon, SearchIcon, HamburgerIcon } from '@/components/ui/Icons';
 import { Button } from '@/components/ui/Primitives';
 import { useWindowUtils } from '@/lib/hooks';
-import { NAV_ITEMS, SUPPORT_PAYMENTS_ENABLED, TRENDING_ITEMS } from '@/lib/constants';
+import { GENRE_NAV_ITEMS, NAV_ITEMS, SUPPORT_PAYMENTS_ENABLED } from '@/lib/constants';
 
-// Site header: logo, section links, search, Support/Contact buttons, and the compact-screen menu.
+// Site header: logo, section links, search, Support/Contact buttons, the compact-screen menu, and the black genre bar.
 // Client component (search state, menu toggle); the Support button only shows while payments are enabled.
 
-export default function Nav({ }) {
+/** `genre` is the slug to underline in the genre bar; only /genre/<slug> passes it. */
+export default function Nav({ genre }: { genre?: string }) {
   const size = useWindowUtils();
   const isCompact = size === 'small' || size === 'medium';
   const [query, setQuery] = useState('');
@@ -111,13 +112,29 @@ export default function Nav({ }) {
           </form>
         </div>
       )}
-      <div className='h-[34px] bg-theme-dark flex-row justify-center items-center px-4 md:px-8 2xl:px-64 flex'>
-        <div className='flex flex-row items-center justify-center w-full gap-4 lg:gap-8 lg:justify-start'>
-          {TRENDING_ITEMS.map(item => (
-            <Link key={item.label} href={item.link} className='text-[13px] font-light hover:text-white text-[#c1c1c1] transition-all cursor-pointer whitespace-nowrap'>{item.label}</Link>
-          ))}
-        </div>
-      </div>
+      {/* On the black band the accent is #E58A8B, not theme-red, which fails contrast there. */}
+      <nav aria-label='Genres' className='bg-theme-dark border-b border-[#3A3737]'>
+        <ul className='w-full mx-auto px-8 2xl:px-64 flex gap-7 overflow-x-auto whitespace-nowrap'>
+          {GENRE_NAV_ITEMS.map(item => {
+            const active = item.slug === genre;
+            return (
+              <li key={item.slug} className='flex-none'>
+                <Link
+                  href={`/genre/${item.slug}`}
+                  aria-current={active ? 'page' : undefined}
+                  className={`inline-flex min-h-11 items-center border-y-2 text-sm transition-colors ${
+                    active
+                      ? 'border-t-transparent border-b-[#E58A8B] font-graphiknormal text-white'
+                      : 'border-transparent text-[#B5B0B0] hover:text-white'
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
     </div>
   );
 }

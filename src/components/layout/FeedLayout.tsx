@@ -8,17 +8,11 @@ import { SidebarAdWidget } from "@/components/ui/AdUnit";
 import Nav from "@/components/layout/Nav";
 import Footer from "@/components/layout/Footer";
 import { CategoryFeatureGrid } from "@/components/sections/PostSections";
-import Link from "@/components/ui/Link";
-import { MIN_INDEXABLE_LISTING_POSTS, listingPagePath } from "@/lib/utils";
+import { Pagination, type ListingPagination } from "@/components/layout/Pagination";
+import { MIN_INDEXABLE_LISTING_POSTS } from "@/lib/utils";
 
 // Shared shell for category, tag, author, trending and popular listings: header, feature grid, feed, sidebar, footer.
 // Footer stays a static import so its legal links are in the server HTML, not left to hydration.
-
-interface ListingPagination {
-    page: number;
-    totalPages: number;
-    basePath: string;
-}
 
 interface FeedLayoutProps {
     title: string;
@@ -28,18 +22,6 @@ interface FeedLayoutProps {
     categoryLabel?: string; // Added to customize the small label above title
     showAds?: boolean;
     pagination?: ListingPagination;
-}
-
-// Plain <a> links (server HTML) so crawlers and AdSense reviewers can walk the whole archive.
-function Pagination({ page, totalPages, basePath }: ListingPagination) {
-    const linkClass = "font-graphiknormal hover:text-theme-red transition-colors";
-    return (
-        <nav aria-label="Pagination" className="flex items-center justify-between border-t border-gray-200 pt-6 text-sm">
-            {page > 1 ? <Link href={listingPagePath(basePath, page - 1)} className={linkClass}>← Newer</Link> : <span />}
-            <span className="text-gray-500 font-graphiklight">Page {page} of {totalPages}</span>
-            {page < totalPages ? <Link href={listingPagePath(basePath, page + 1)} className={linkClass}>Older →</Link> : <span />}
-        </nav>
-    );
 }
 
 export default function FeedLayout({

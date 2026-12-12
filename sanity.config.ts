@@ -47,8 +47,16 @@ export default defineConfig({
                   .schemaType('popularPage')
                   .documentId('popularPage'),
               ),
+            S.listItem()
+              .title('Genres')
+              .schemaType('genre')
+              .child(
+                S.documentTypeList('genre')
+                  .title('Genres')
+                  .defaultOrdering([{ field: 'order', direction: 'asc' }]),
+              ),
             ...S.documentTypeListItems().filter(
-              (listItem) => !['trendingPage', 'popularPage'].includes(listItem.getId() ?? ''),
+              (listItem) => !['trendingPage', 'popularPage', 'genre'].includes(listItem.getId() ?? ''),
             ),
           ]),
     }),

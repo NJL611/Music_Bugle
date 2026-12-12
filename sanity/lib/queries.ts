@@ -414,6 +414,54 @@ export const POSTS_BY_AUTHOR_QUERY = groq`
   }
 `;
 
+// Genre hubs (/genre/*). Posts join a genre through post.genres; the genre doc holds only the editorial bits.
+const GENRE_STATS = groq`
+  "postCount": count(*[_type == "post" && defined(slug) && references(^._id)]),
+  "latestAt": *[_type == "post" && defined(slug) && references(^._id)] | order(coalesce(publishedAt, _createdAt) desc)[0]{"at": coalesce(publishedAt, _createdAt)}.at
+`;
+
+// Featured falls back to the genre's newest post with an image, so the header never renders without a card.
+export const GENRE_QUERY = groq`
+  *[_type == "genre" && slug.current == $slug][0]{
+    _id,
+    title,
+    "slug": slug.current,
+    intro,
+    ${GENRE_STATS},
+    "featured": coalesce(
+      featured->{ ${POST_FEED_FIELDS} },
+      *[_type == "post" && defined(slug) && ${HAS_IMAGE} && references(^._id)] | order(coalesce(publishedAt, _createdAt) desc)[0]{ ${POST_FEED_FIELDS} }
+    ),
+    "picks": picks[defined(@->slug)]->{ ${POST_FEED_FIELDS} },
+    "neighbors": neighbors[defined(@->slug)]->{ title, "slug": slug.current }
+  }
+`;
+
+export const POSTS_BY_GENRE_QUERY = groq`
+  *[_type == "post" && defined(slug) && references(*[_type == "genre" && slug.current == $slug]._id)] | order(${HAS_IMAGE} desc, coalesce(publishedAt, _createdAt) desc) [$start...$end] {
+    ${POST_FEED_FIELDS}
+  }
+`;
+
+// Titles only: the A–Z artist list parses names out of them.
+export const GENRE_TITLES_QUERY = groq`
+  *[_type == "post" && defined(slug) && references(*[_type == "genre" && slug.current == $slug]._id)] | order(coalesce(publishedAt, _createdAt) desc) {
+    title,
+    "slug": slug.current
+  }
+`;
+
+// Genre bar, /genre index and sitemap.
+export const ALL_GENRES_QUERY = groq`
+  *[_type == "genre" && defined(slug)] | order(order asc, title asc) {
+    _id,
+    title,
+    "slug": slug.current,
+    intro,
+    ${GENRE_STATS}
+  }
+`;
+
 // Article sidebar (Related, Trending) and "More like this" in one request; fetchArticleSuggestions dedupes.
 // Related ranks by shared tags, then shared category, then date; small slices keep the RSC payload light.
 export const ARTICLE_SUGGESTIONS_QUERY = groq`{
