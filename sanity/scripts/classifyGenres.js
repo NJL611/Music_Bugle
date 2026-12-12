@@ -76,7 +76,7 @@ async function propose() {
     if (!genres.length) throw new Error('No genre docs yet. Run seedGenres.js --yes first.');
 
     const posts = await client.fetch(
-        `*[_type == "post" && defined(slug) && !(_id in path("drafts.**")) && count(coalesce(genres, [])) == 0]{
+        `*[_type == "post" && defined(slug) && !(_id in path("drafts.**")) && !defined(genres)]{
             _id, title, body, "tags": coalesce(tags[]->title, [])
         }`,
     );
@@ -97,19 +97,20 @@ async function propose() {
 async function apply() {
     if (!fs.existsSync(PROPOSALS_FILE)) throw new Error(`No saved proposals at ${PROPOSALS_FILE}. Run without --yes first.`);
     const { genreIds, proposals } = JSON.parse(fs.readFileSync(PROPOSALS_FILE, 'utf8'));
-    const toWrite = proposals.filter((p) => p.genres.length);
 
+    // "None fit" is written as [] too: enrich-post re-runs on any publish where genres is undefined.
     // Same picks on any open draft, or publishing it would drop them again.
-    const drafts = new Set(await client.fetch('*[_id in $ids]._id', { ids: toWrite.map((p) => `drafts.${p.id}`) }));
+    const drafts = new Set(await client.fetch('*[_id in $ids]._id', { ids: proposals.map((p) => `drafts.${p.id}`) }));
     const tx = client.transaction();
-    for (const { id, genres } of toWrite) {
+    for (const { id, genres } of proposals) {
         const refs = genres.map((slug) => ({ _key: slug, _type: 'reference', _ref: genreIds[slug] }));
         for (const target of [id, `drafts.${id}`].filter((t) => t === id || drafts.has(t))) {
             tx.patch(target, (p) => p.setIfMissing({ genres: refs }));
         }
     }
     await tx.commit();
-    console.log(`Wrote genres to ${toWrite.length} posts.`);
+    const assigned = proposals.filter((p) => p.genres.length).length;
+    console.log(`Wrote genres to ${assigned} posts; marked ${proposals.length - assigned} as no genre.`);
 }
 
 (process.argv.includes('--yes') ? apply() : propose()).catch((err) => {
