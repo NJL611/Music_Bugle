@@ -80,6 +80,14 @@ export default defineType({
       of: [{ type: 'reference', to: { type: 'category' } }],
     }),
     defineField({
+      name: 'genres',
+      title: 'Genres',
+      type: 'array',
+      of: [{ type: 'reference', to: { type: 'genre' } }],
+      description: 'Up to two. Puts the post on those /genre pages. Filled automatically on publish if left empty.',
+      validation: (Rule) => Rule.max(2).unique(),
+    }),
+    defineField({
       name: 'publishedAt',
       title: 'Published at',
       type: 'datetime',

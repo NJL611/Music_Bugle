@@ -7,7 +7,8 @@ import tag from './schemas/tag'
 import blockContent from './schemas/blockContent'
 import trendingPage from './schemas/trendingPage'
 import popularPage from './schemas/popularPage'
+import genre from './schemas/genre'
 
 export const schema: { types: SchemaTypeDefinition[] } = {
-  types: [post, author, category, tag, blockContent, trendingPage, popularPage],
+  types: [post, author, category, tag, genre, blockContent, trendingPage, popularPage],
 }
