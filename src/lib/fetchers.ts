@@ -5,6 +5,7 @@ import {
     AUTHOR_QUERY,
     CATEGORY_QUERY,
     ALL_GENRES_QUERY,
+    GENRE_INDEX_QUERY,
     GENRE_QUERY,
     GENRE_TITLES_QUERY,
     POSTS_BY_AUTHOR_QUERY,
@@ -118,6 +119,16 @@ export function fetchGenreTitles(slug: string) {
 
 export function fetchAllGenres() {
     return client.fetch<GenreSummary[]>(ALL_GENRES_QUERY);
+}
+
+/** Card posts carry only _id, title, slug and mainImage. */
+export interface GenreIndexEntry extends GenreSummary {
+    featured: SanityDocument | null;
+    candidates: SanityDocument[];
+}
+
+export function fetchGenreIndex() {
+    return client.fetch<GenreIndexEntry[]>(GENRE_INDEX_QUERY);
 }
 
 export async function fetchTrendingPage() {
