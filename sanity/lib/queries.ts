@@ -462,6 +462,25 @@ export const ALL_GENRES_QUERY = groq`
   }
 `;
 
+// Only what a card needs, not POST_FEED_FIELDS: the Sanity CDN quota is tight.
+const GENRE_CARD_FIELDS = groq`_id, title, "slug": slug.current, mainImage { asset, hotspot, crop }`;
+
+// /genre index only: ALL_GENRES_QUERY plus card images, kept apart so the hubs and sitemap don't fetch 72 posts.
+export const GENRE_INDEX_QUERY = groq`
+  *[_type == "genre" && defined(slug)] | order(order asc, title asc) {
+    _id,
+    title,
+    "slug": slug.current,
+    intro,
+    ${GENRE_STATS},
+    "featured": featured->{ ${GENRE_CARD_FIELDS} },
+    "candidates": *[
+      _type == "post" && defined(slug) && ${HAS_IMAGE} && references(^._id) &&
+      !string::startsWith(title, "Test Pressing") && !string::startsWith(title, "Bugle Blotter")
+    ] | order(coalesce(publishedAt, _createdAt) desc)[0...8]{ ${GENRE_CARD_FIELDS} }
+  }
+`;
+
 // Article sidebar (Related, Trending) and "More like this" in one request; fetchArticleSuggestions dedupes.
 // Related ranks by shared tags, then shared category, then date; small slices keep the RSC payload light.
 export const ARTICLE_SUGGESTIONS_QUERY = groq`{
