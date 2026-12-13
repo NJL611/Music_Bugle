@@ -1,5 +1,3 @@
-"use client";
-
 import type { SanityDocument } from "next-sanity";
 import { FeedPostRow } from "@/components/posts/PostFeed";
 import { PopularPostsWidget } from "@/components/layout/Sidebar";
@@ -101,7 +99,7 @@ export default function FeedLayout({
                 </div>
             </div>
 
-            {/* No posts passed: the curated popular list used to stand in here and labelled 2020 posts "The latest". */}
+            {/* No posts passed: the popular list isn't the latest, so the footer fetches the newest posts itself. */}
             <Footer />
         </main>
     );

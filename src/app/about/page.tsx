@@ -1,8 +1,8 @@
 // About page: mission, coverage areas, values. AdSense reviewers read it as a trust page,
 // so the coverage list must only name sections that actually have posts.
 
-import dynamic from "next/dynamic";
 import Nav from "@/components/layout/Nav";
+import Footer from "@/components/layout/Footer";
 import { SITE_URL, METADATA, SUPPORT_PAYMENTS_ENABLED } from "@/lib/constants";
 import type { Metadata } from "next";
 
@@ -17,12 +17,6 @@ export const metadata: Metadata = {
   },
   alternates: { canonical: `${SITE_URL}/about` },
 };
-
-const Footer = dynamic(() => import("@/components/layout/Footer"), {
-  loading: () => (
-    <div className="w-full py-12 text-center text-xs text-gray-400" />
-  ),
-});
 
 export default function AboutPage() {
   return (

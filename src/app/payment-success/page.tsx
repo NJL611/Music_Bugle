@@ -1,6 +1,6 @@
-import dynamic from "next/dynamic";
 import Link from "@/components/ui/Link";
 import Nav from "@/components/layout/Nav";
+import Footer from "@/components/layout/Footer";
 import { SITE_URL, SUPPORT_PAYMENTS_ENABLED } from "@/lib/constants";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -25,12 +25,6 @@ export const metadata: Metadata = {
     follow: false,
   },
 };
-
-const Footer = dynamic(() => import("@/components/layout/Footer"), {
-  loading: () => (
-    <div className="w-full py-12 text-center text-xs text-gray-400" />
-  ),
-});
 
 export default async function PaymentSuccess({
   searchParams,

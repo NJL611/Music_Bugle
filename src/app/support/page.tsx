@@ -2,7 +2,6 @@
 import { useState } from 'react';
 import Nav from "@/components/layout/Nav";
 import Image from 'next/image';
-import Footer from "@/components/layout/Footer";
 
 // Reader support page: amount picker plus Stripe Payment Element, one-time payments only.
 // Monthly was removed because /api/create-payment-intent never creates a Subscription; add one before restoring it.
@@ -186,8 +185,6 @@ export default function SupportPage() {
                     </div>
                 </div>
             </div>
-
-            <Footer />
         </main>
     );
 }

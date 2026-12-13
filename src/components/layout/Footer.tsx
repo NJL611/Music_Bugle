@@ -1,17 +1,19 @@
+import 'server-only';
 import Link from '@/components/ui/Link';
 import type { SanityDocument } from 'next-sanity';
 import { LogoFooter } from '@/components/ui/Icons';
 import { SocialLinks } from '@/components/ui/SocialLinks';
+import { fetchFooterPosts } from '@/lib/fetchers';
 import { formatDate, resolvePostPath } from '@/lib/utils';
 import { NAV_ITEMS, FOOTER_COMPANY_ITEMS, SUPPORT_PAYMENTS_ENABLED } from '@/lib/constants';
 
 // Site-wide footer: nav, about blurb, latest posts, company and legal links.
-// "The latest" renders only where the page passes posts — most pages don't, so the grid drops to two columns.
+// Fetches "The latest" itself unless the page passes posts, so it is server-only: a client component that imports it fails the build.
 
 const MUTED_LINK = 'hover:text-white transition-colors';
 
-export default function Footer({ posts = [] }: { posts?: SanityDocument[] }) {
-    const latestPosts = posts.slice(0, 3);
+export default async function Footer({ posts }: { posts?: SanityDocument[] }) {
+    const latestPosts = (posts?.length ? posts : await fetchFooterPosts()).slice(0, 3);
     const columns = latestPosts.length > 0 ? 'md:grid-cols-[1.5fr_2fr_1fr]' : 'md:grid-cols-[2fr_1fr]';
 
     return (

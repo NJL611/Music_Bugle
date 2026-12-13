@@ -492,6 +492,17 @@ export const ARTICLE_SUGGESTIONS_QUERY = groq`{
   "latest": *[_type == "post" && defined(slug) && ${HAS_IMAGE}] | order(coalesce(publishedAt, _createdAt) desc) [0...12] { ${POST_FEED_FIELDS} }
 }`;
 
+// Footer's "The latest" on pages that don't already have the newest posts. Same filter as "latest" above, footer fields only.
+export const FOOTER_LATEST_QUERY = groq`
+  *[_type == "post" && defined(slug) && ${HAS_IMAGE}] | order(coalesce(publishedAt, _createdAt) desc) [0...3] {
+    _id,
+    title,
+    "slug": slug.current,
+    "publishedAt": coalesce(publishedAt, _createdAt),
+    "categories": categories[0...1]->{ title }
+  }
+`;
+
 // Slug-only projections for build/SEO surfaces that need every post but none of its content.
 export const POST_SLUGS_QUERY = groq`
   *[_type == "post" && defined(slug)]{ "slug": slug.current }

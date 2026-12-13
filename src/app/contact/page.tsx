@@ -1,8 +1,8 @@
 // Contact page: form (posts to /api/contact via Resend) plus direct email.
 // Only info@ is routed by Cloudflare, so every address shown here must be info@.
 
-import dynamic from "next/dynamic";
 import Nav from "@/components/layout/Nav";
+import Footer from "@/components/layout/Footer";
 import { SITE_URL, METADATA } from "@/lib/constants";
 import type { Metadata } from "next";
 import ContactForm from "@/components/sections/ContactForm";
@@ -49,12 +49,6 @@ export const metadata: Metadata = {
     },
   },
 };
-
-const Footer = dynamic(() => import("@/components/layout/Footer"), {
-  loading: () => (
-    <div className="w-full py-12 text-center text-xs text-gray-400" />
-  ),
-});
 
 export default function ContactPage() {
   return (
