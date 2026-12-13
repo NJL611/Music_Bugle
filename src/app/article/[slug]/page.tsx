@@ -9,6 +9,7 @@ import { POST_QUERY, POST_SLUGS_QUERY } from "@sanity/lib/queries";
 import { client } from "@sanity/lib/client";
 import { fetchArticleSuggestions } from "@/lib/fetchers";
 import Nav from "@/components/layout/Nav";
+import Footer from "@/components/layout/Footer";
 import { AdUnit } from "@/components/ui/AdUnit";
 import { MoreLikeThis } from "@/components/sections/PostSections";
 import Post from "@/components/posts/Post";
@@ -184,11 +185,5 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 const Disqus = nextDynamic(() => import('@/components/sections/PostSections').then(mod => mod.Disqus), {
   loading: () => (
     <div className="text-center text-sm text-gray-500 py-8" />
-  ),
-});
-
-const Footer = nextDynamic(() => import('@/components/layout/Footer'), {
-  loading: () => (
-    <div className="w-full py-12 text-center text-xs text-gray-400" />
   ),
 });

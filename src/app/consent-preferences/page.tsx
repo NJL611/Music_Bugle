@@ -1,8 +1,8 @@
 // Cookie preferences page: ad and cookie opt-outs for everyone, plus Google's consent settings for EEA/UK/Swiss visitors only.
 // Sets its own canonical: the root layout no longer provides one.
 
-import dynamic from "next/dynamic";
 import Nav from "@/components/layout/Nav";
+import Footer from "@/components/layout/Footer";
 import { ConsentSettings } from "@/components/layout/ConsentSettings";
 import { SITE_URL } from "@/lib/constants";
 import type { Metadata } from "next";
@@ -18,12 +18,6 @@ export const metadata: Metadata = {
     },
     alternates: { canonical: `${SITE_URL}/consent-preferences` },
 };
-
-const Footer = dynamic(() => import("@/components/layout/Footer"), {
-    loading: () => (
-        <div className="w-full py-12 text-center text-xs text-gray-400" />
-    ),
-});
 
 export default function ConsentPreferencesPage() {
     return (
