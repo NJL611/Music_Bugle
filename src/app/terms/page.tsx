@@ -1,8 +1,8 @@
 // Terms of service trust page.
 // Sets its own canonical: the root layout no longer provides one.
 
-import dynamic from "next/dynamic";
 import Nav from "@/components/layout/Nav";
+import Footer from "@/components/layout/Footer";
 import { SITE_URL, LEGAL_LAST_UPDATED, SUPPORT_PAYMENTS_ENABLED } from "@/lib/constants";
 import type { Metadata } from "next";
 
@@ -17,12 +17,6 @@ export const metadata: Metadata = {
   },
   alternates: { canonical: `${SITE_URL}/terms` },
 };
-
-const Footer = dynamic(() => import("@/components/layout/Footer"), {
-  loading: () => (
-    <div className="w-full py-12 text-center text-xs text-gray-400" />
-  ),
-});
 
 export default function TermsPage() {
   return (

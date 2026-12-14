@@ -5,7 +5,7 @@ import type { GenreSummary } from "@/lib/fetchers";
 import { HERO_IMAGE_SIZES } from "@/lib/constants";
 import { artistFromTitle, getPostImageOrFallback, resolvePostPath } from "@/lib/utils";
 
-// Genre hub sections for /genre and /genre/<slug>: black header, "Start here", neighbors, A–Z artists (the genre bar lives in Nav).
+// Genre hub sections for /genre and /genre/<slug>: black header (cover mosaic on /genre), "Start here", neighbors, A–Z artists (the genre bar lives in Nav).
 // Server components, so every link is in the static HTML; text sizes sit on text elements because styles.css gives every element 15px.
 
 export const GENRE_CONTAINER = "w-full mx-auto px-8 2xl:px-64";
@@ -16,9 +16,16 @@ interface GenreHeaderProps {
     crumb?: { label: string; href?: string };
     intro?: string;
     featured?: SanityDocument | null;
+    /** /genre only: square covers, each linking to its genre. */
+    mosaic?: MosaicTile[];
 }
 
-export function GenreHeader({ heading, crumb, intro, featured }: GenreHeaderProps) {
+export interface MosaicTile {
+    genre: { title: string; slug: string };
+    post: SanityDocument;
+}
+
+export function GenreHeader({ heading, crumb, intro, featured, mosaic }: GenreHeaderProps) {
     const crumbLink = "text-[13px] text-[#B5B0B0] hover:text-white transition-colors";
     const slim = !intro && !featured;
 
@@ -45,8 +52,32 @@ export function GenreHeader({ heading, crumb, intro, featured }: GenreHeaderProp
                     {intro && <p className="max-w-[520px] font-graphiklight text-lg leading-relaxed text-[#E4E0E0]">{intro}</p>}
                 </div>
                 {featured && <FeaturedCard post={featured} />}
+                {mosaic && mosaic.length > 0 && <GenreMosaic tiles={mosaic} />}
             </div>
         </section>
+    );
+}
+
+function GenreMosaic({ tiles }: { tiles: MosaicTile[] }) {
+    return (
+        <ul className="grid min-w-0 flex-[0_1_460px] grid-cols-3 gap-2">
+            {tiles.map(({ genre, post }) => (
+                <li key={post._id}>
+                    <Link href={`/genre/${genre.slug}`} className="relative block aspect-square overflow-hidden rounded">
+                        <Image
+                            src={getPostImageOrFallback(post, 600, 600)}
+                            alt={post.title}
+                            fill
+                            sizes="(min-width:640px) 150px, 33vw"
+                            className="object-cover"
+                        />
+                        <span className="absolute bottom-2 left-2 whitespace-nowrap rounded-[3px] bg-theme-dark px-[7px] py-[3px] text-[11px] font-medium text-white">
+                            {genre.title}
+                        </span>
+                    </Link>
+                </li>
+            ))}
+        </ul>
     );
 }
 

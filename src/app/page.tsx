@@ -6,6 +6,7 @@ import type { SanityDocument } from "next-sanity";
 import { client } from "@sanity/lib/client";
 import { POSTS_PREVIEW_QUERY } from "@sanity/lib/queries";
 import Nav from "@/components/layout/Nav";
+import Footer from "@/components/layout/Footer";
 import { distributePosts, distributePostsShowcase } from "@/lib/utils";
 import { fetchTrendingPosts } from "@/lib/fetchers";
 import { LeadStories, SidebarArticles } from "@/components/sections/HomeSections";
@@ -236,7 +237,3 @@ const MustReadSection = dynamic(
     loading: () => <div className="w-full min-h-[240px] animate-pulse bg-gray-50 rounded-sm" />,
   },
 );
-
-const Footer = dynamic(() => import("@/components/layout/Footer"), {
-  loading: () => <div className="w-full py-12 text-center text-xs text-gray-400" />,
-});

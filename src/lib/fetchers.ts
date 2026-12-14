@@ -5,6 +5,8 @@ import {
     AUTHOR_QUERY,
     CATEGORY_QUERY,
     ALL_GENRES_QUERY,
+    FOOTER_LATEST_QUERY,
+    GENRE_INDEX_QUERY,
     GENRE_QUERY,
     GENRE_TITLES_QUERY,
     POSTS_BY_AUTHOR_QUERY,
@@ -120,6 +122,16 @@ export function fetchAllGenres() {
     return client.fetch<GenreSummary[]>(ALL_GENRES_QUERY);
 }
 
+/** Card posts carry only _id, title, slug and mainImage. */
+export interface GenreIndexEntry extends GenreSummary {
+    featured: SanityDocument | null;
+    candidates: SanityDocument[];
+}
+
+export function fetchGenreIndex() {
+    return client.fetch<GenreIndexEntry[]>(GENRE_INDEX_QUERY);
+}
+
 export async function fetchTrendingPage() {
     const config = await client.fetch<TrendingPageConfig | null>(TRENDING_PAGE_QUERY);
     return resolveTrendingPageMeta(config);
@@ -189,5 +201,11 @@ export async function fetchArticleSuggestions(post: SanityDocument) {
     // Footer's "The latest" skips the dedupe: deduped, it would show older posts under that heading.
     const latest = (lists.latest ?? []).filter((p): p is SanityDocument => !!p?._id && p._id !== id);
     return { related, trending, more, latest };
+}
+
+// One cached copy shared by every page, so each render doesn't spend a Sanity request on the footer.
+// The publish webhook's revalidatePath("/", "layout") clears it along with the pages.
+export function fetchFooterPosts() {
+    return client.fetch<SanityDocument[]>(FOOTER_LATEST_QUERY, {}, { cache: "force-cache" });
 }
 

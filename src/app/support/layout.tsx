@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import Footer from "@/components/layout/Footer";
 import { SITE_URL, SUPPORT_PAYMENTS_ENABLED } from "@/lib/constants";
 
-// Support route shell and its metadata (title, description, canonical).
-// Metadata lives here because support/page.tsx is a client component and can't export it.
+// Support route shell: metadata (title, description, canonical) and the Footer.
+// Both live here because support/page.tsx is a client component: it can't export metadata or render the server-only Footer.
 
 export const metadata: Metadata = {
     title: "Support Independent Music Journalism",
@@ -19,8 +20,11 @@ export default function SupportLayout({
     // Gated here because page.tsx is a client component and can't call notFound() during the server render.
     if (!SUPPORT_PAYMENTS_ENABLED) notFound();
     return (
-        <div className="min-h-screen">
-            {children}
-        </div>
+        <>
+            <div className="min-h-screen">
+                {children}
+            </div>
+            <Footer />
+        </>
     )
 }
